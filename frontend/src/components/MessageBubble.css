@@ -1,0 +1,157 @@
+.message-bubble {
+  display: flex;
+  margin-bottom: 1rem;
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.message-bubble.own {
+  justify-content: flex-end;
+}
+
+.message-bubble.other {
+  justify-content: flex-start;
+}
+
+.message-content {
+  max-width: 70%;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  word-wrap: break-word;
+}
+
+.message-bubble.own .message-content {
+  background-color: #007aff;
+  color: white;
+  border-bottom-right-radius: 0.25rem;
+}
+
+.message-bubble.other .message-content {
+  background-color: #e5e5ea;
+  color: #1d1d1f;
+  border-bottom-left-radius: 0.25rem;
+}
+
+.message-text {
+  line-height: 1.5;
+  margin-bottom: 0.25rem;
+}
+
+.message-text :global(p) {
+  margin: 0.5rem 0;
+}
+
+.message-text :global(p:first-child) {
+  margin-top: 0;
+}
+
+.message-text :global(p:last-child) {
+  margin-bottom: 0;
+}
+
+.message-text :global(code) {
+  background-color: rgba(0, 0, 0, 0.1);
+  padding: 0.2em 0.4em;
+  border-radius: 0.25rem;
+  font-size: 0.9em;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+}
+
+.message-bubble.own .message-text :global(code) {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.message-text :global(pre) {
+  background-color: rgba(0, 0, 0, 0.05);
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+
+.message-bubble.own .message-text :global(pre) {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.message-text :global(pre code) {
+  background-color: transparent;
+  padding: 0;
+}
+
+.message-text :global(ul),
+.message-text :global(ol) {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+
+.message-text :global(li) {
+  margin: 0.25rem 0;
+}
+
+.message-text :global(blockquote) {
+  border-left: 3px solid rgba(0, 0, 0, 0.2);
+  padding-left: 1rem;
+  margin: 0.5rem 0;
+  color: rgba(0, 0, 0, 0.7);
+}
+
+.message-bubble.own .message-text :global(blockquote) {
+  border-left-color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.message-text :global(table) {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.5rem 0;
+  font-size: 0.9em;
+}
+
+.message-text :global(th),
+.message-text :global(td) {
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  padding: 0.5rem;
+  text-align: left;
+}
+
+.message-bubble.own .message-text :global(th),
+.message-bubble.own .message-text :global(td) {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.message-text :global(th) {
+  background-color: rgba(0, 0, 0, 0.05);
+  font-weight: 600;
+}
+
+.message-bubble.own .message-text :global(th) {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.message-text :global(a) {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.message-text :global(img) {
+  max-width: 100%;
+  border-radius: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.message-time {
+  font-size: 0.75rem;
+  opacity: 0.7;
+  margin-top: 0.25rem;
+  text-align: right;
+}

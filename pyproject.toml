@@ -1,0 +1,12 @@
+[project]
+name = "imsg-proxy"
+version = "0.1.0"
+description = "iMessage proxy client for macOS"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+    "websockets>=12.0",
+    "imessage-monitor>=0.2.1",
+    "python-multipart>=0.0.6",
+]
