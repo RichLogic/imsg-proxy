@@ -2,6 +2,7 @@
 import json
 import logging
 import asyncio
+import queue as queue_module
 from typing import List, Dict
 from pathlib import Path
 from queue import Queue
@@ -13,7 +14,38 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from imessage_service import IMessageService
+from imessage_service import IMessageService, sanitize_message_text
+
+
+def _patch_imessage_monitor_logging():
+    """简化 imessage_monitor 的实时事件日志，避免刷屏"""
+    try:
+        from imessage_monitor.watchdog import QueueBasedRealtimeStrategy
+
+        async def _quiet_queue_processor(self):
+            print("🔄 实时监控已启动")
+            while self._is_running:
+                try:
+                    event_data = self.message_queue.get_nowait()
+                    self._queue_events_processed += 1
+                    if self._callback:
+                        try:
+                            await self._callback()
+                        except Exception as e:
+                            print(f"❌ 实时回调错误: {e}")
+                    self.message_queue.task_done()
+                except queue_module.Empty:
+                    await asyncio.sleep(0.1)
+                except Exception as e:
+                    print(f"❌ 队列处理错误: {e}")
+                    await asyncio.sleep(0.1)
+
+        QueueBasedRealtimeStrategy._queue_processor = _quiet_queue_processor
+    except ImportError:
+        pass
+
+
+_patch_imessage_monitor_logging()
 
 # 配置日志
 logging.basicConfig(
@@ -142,6 +174,10 @@ async def get_messages(contact_id: str, limit: int = 100):
     messages = imessage_service.get_recent_messages(contact_id, limit=limit)
     # 确保消息按时间倒序排序（最新的在前）
     messages.sort(key=lambda x: x.get('date', '') or '', reverse=True)
+    # 历史消息 API 返回前再次清理乱码（历史消息走 attributedBody 解码，易含 U+FFFD）
+    for m in messages:
+        if 'text' in m and m['text']:
+            m['text'] = sanitize_message_text(m['text'])
     return {'messages': messages}
 
 class SendMessageRequest(BaseModel):

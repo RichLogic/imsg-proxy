@@ -1,6 +1,7 @@
 """iMessage 服务封装"""
 import json
 import logging
+import re
 import concurrent.futures
 import asyncio
 import subprocess
@@ -11,6 +12,41 @@ from imessage_monitor import iMessageMonitor, ImessageOutbound
 from imessage_monitor.config import ContactFilter, Config
 
 logger = logging.getLogger(__name__)
+
+# 移除 attributedBody 解码产生的无效字符
+# U+FFF0-U+FFFF: Unicode Specials（含 U+FFFD=�, U+FFFC 等）
+# U+FEFF: BOM
+_SANITIZE_PATTERN = re.compile(r'[\ufeff\ufff0-\uffff]+')
+
+
+def _extract_message_text(msg: dict) -> str:
+    """从消息字典中提取文本，decoded_attributedBody_data 是 dict 需取 text_content"""
+    text = msg.get('message_text') or msg.get('text') or msg.get('body') or msg.get('content') or ''
+    if text:
+        return text
+    text = msg.get('decoded_attributed_body')
+    if text and isinstance(text, str):
+        return text
+    data = msg.get('decoded_attributedBody_data')
+    if isinstance(data, dict):
+        text = data.get('text_content') or ''
+        if not text and data.get('extractable_strings'):
+            text = data['extractable_strings'][0] if data['extractable_strings'] else ''
+    elif isinstance(data, str):
+        text = data
+    else:
+        text = ''
+    return text or ''
+
+
+def sanitize_message_text(text) -> str:
+    """清理消息文本，移除 U+FFFD 等 attributedBody 解码产生的无效字符（可导出供 API 层使用）"""
+    if text is None:
+        return ''
+    if not isinstance(text, str):
+        text = str(text)
+    text = _SANITIZE_PATTERN.sub('', text)
+    return text.strip()
 
 
 class IMessageService:
@@ -96,10 +132,8 @@ class IMessageService:
                     else:
                         handle_id = str(handle_id_raw) if handle_id_raw else None
                     
-                    # 获取文本内容 - 使用 message_text 字段
-                    msg_text = message.get('message_text') or message.get('text') or message.get('body') or message.get('content') or ''
-                    if not msg_text:
-                        msg_text = message.get('decoded_attributed_body') or message.get('decoded_attributedBody_data') or ''
+                    # 获取文本内容
+                    msg_text = sanitize_message_text(_extract_message_text(message))
                     
                     msg_date = message.get('date') or message.get('timestamp')
                     # 正确获取 is_from_me（可能是布尔值或整数 0/1）
@@ -137,7 +171,7 @@ class IMessageService:
                     if not msg_text:
                         msg_text = ''
                     else:
-                        msg_text = str(msg_text)
+                        msg_text = sanitize_message_text(str(msg_text))
                     
                     handle_id = getattr(message, 'handle_id', None) or getattr(message, 'handle', None) or getattr(message, 'handle_id', None)
                     msg_date = getattr(message, 'date', None) or getattr(message, 'timestamp', None)
@@ -187,7 +221,7 @@ class IMessageService:
                 
                 message_data = {
                     'id': msg_id or f"msg_{id(message)}",
-                    'text': msg_text,
+                    'text': sanitize_message_text(msg_text),
                     'date': msg_date,
                     'is_from_me': is_from_me,
                     'contact_id': handle_id,
@@ -287,10 +321,7 @@ class IMessageService:
                     msg_text = None
                     
                     if isinstance(msg, dict):
-                        # 字典类型：优先使用 message_text
-                        msg_text = msg.get('message_text') or msg.get('text') or msg.get('body') or msg.get('content') or ''
-                        if not msg_text:
-                            msg_text = msg.get('decoded_attributed_body') or msg.get('decoded_attributedBody_data') or ''
+                        msg_text = sanitize_message_text(_extract_message_text(msg))
                     else:
                         # 对象类型：尝试多个字段
                         text_fields = ['message_text', 'text', 'body', 'content', 'message', 'messageText']
@@ -298,7 +329,7 @@ class IMessageService:
                             if hasattr(msg, field):
                                 value = getattr(msg, field)
                                 if value:
-                                    msg_text = str(value)
+                                    msg_text = sanitize_message_text(str(value))
                                     break
                     
                     if not msg_text:
@@ -339,7 +370,7 @@ class IMessageService:
                     
                     result.append({
                         'id': getattr(msg, 'guid', None) or getattr(msg, 'id', None) or f"msg_{id(msg)}" if not isinstance(msg, dict) else (msg.get('message_guid') or msg.get('guid') or msg.get('id') or f"msg_{id(msg)}"),
-                        'text': msg_text,
+                        'text': sanitize_message_text(msg_text),
                         'date': msg_date,
                         'is_from_me': is_from_me,
                         'contact_id': msg_contact_id,

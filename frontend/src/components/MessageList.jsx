@@ -1,32 +1,76 @@
-import React from 'react'
+import React, { forwardRef, useImperativeHandle, useRef, useEffect } from 'react'
+import Box from '@mui/material/Box'
 import MessageBubble from './MessageBubble'
-import './MessageList.css'
 
-function MessageList({ messages, selectedContact, contacts }) {
+const MessageList = forwardRef(function MessageList({ messages, selectedContact, contacts }, ref) {
+  const scrollRef = useRef(null)
+  const bottomRef = useRef(null)
+
+  useImperativeHandle(ref, () => ({
+    scrollToBottom: (smooth = true) => {
+      bottomRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'end' })
+    },
+  }))
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      requestAnimationFrame(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
+      })
+    }
+  }, [messages.length])
+
   const selectedContactName = contacts.find(c => c.id === selectedContact)?.name || selectedContact
 
+  if (messages.length === 0) {
+    return (
+      <Box
+        ref={scrollRef}
+        sx={{
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          bgcolor: 'grey.50',
+          color: 'text.secondary',
+        }}
+      >
+        <Box>暂无消息</Box>
+      </Box>
+    )
+  }
+
   return (
-    <div className="message-list">
-      {messages.length === 0 ? (
-        <div className="empty-messages">
-          <p>暂无消息</p>
-        </div>
-      ) : (
-        messages.map((message, index) => {
-          // 确保 is_from_me 是布尔值
-          const isOwn = Boolean(message.is_from_me)
-          return (
-            <MessageBubble
-              key={message.id || `msg_${index}_${message.date || Date.now()}`}
-              message={message}
-              isOwn={isOwn}
-              contactName={selectedContactName}
-            />
-          )
-        })
-      )}
-    </div>
+    <Box
+      ref={scrollRef}
+      sx={{
+        flex: 1,
+        minHeight: 0,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        bgcolor: 'grey.50',
+        px: 2,
+        py: 1.5,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 0,
+      }}
+    >
+      {messages.map((message, index) => {
+        const isOwn = Boolean(message?.is_from_me)
+        return (
+          <MessageBubble
+            key={message.id || `msg_${index}_${message.date || Date.now()}`}
+            message={message}
+            isOwn={isOwn}
+            contactName={selectedContactName}
+          />
+        )
+      })}
+      <div ref={bottomRef} style={{ height: 1, flexShrink: 0 }} />
+    </Box>
   )
-}
+})
 
 export default MessageList
