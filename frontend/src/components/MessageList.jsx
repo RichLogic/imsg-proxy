@@ -1,5 +1,6 @@
 import React, { forwardRef, useImperativeHandle, useRef, useEffect } from 'react'
 import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import MessageBubble from './MessageBubble'
 
 const MessageList = forwardRef(function MessageList({ messages, selectedContact, contacts }, ref) {
@@ -30,13 +31,39 @@ const MessageList = forwardRef(function MessageList({ messages, selectedContact,
           flex: 1,
           minHeight: 0,
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          bgcolor: 'grey.50',
           color: 'text.secondary',
+          gap: 2,
+          px: 4,
         }}
       >
-        <Box>暂无消息</Box>
+        <Box
+          sx={{
+            width: 80,
+            height: 80,
+            borderRadius: '50%',
+            bgcolor: 'rgba(0, 0, 0, 0.03)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 36,
+          }}
+        >
+          📝
+        </Box>
+        <Box sx={{ textAlign: 'center', maxWidth: 400 }}>
+          <Typography sx={{ fontWeight: 600, color: 'grey.600', mb: 0.5 }}>
+            暂无消息
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'grey.400', mb: 1 }}>
+            发送一条消息开始对话
+          </Typography>
+          <Typography variant="caption" sx={{ color: 'warning.main', display: 'block', mt: 1 }}>
+            💡 如果始终无法加载历史消息，请检查是否授予了"完全磁盘访问权限"
+          </Typography>
+        </Box>
       </Box>
     )
   }
@@ -49,12 +76,12 @@ const MessageList = forwardRef(function MessageList({ messages, selectedContact,
         minHeight: 0,
         overflowY: 'auto',
         overflowX: 'hidden',
-        bgcolor: 'grey.50',
-        px: 2,
-        py: 1.5,
+        px: { xs: 1.5, md: 3 },
+        py: 2,
         display: 'flex',
         flexDirection: 'column',
         gap: 0,
+        background: 'linear-gradient(180deg, #FAFAFA 0%, #F5F5F7 100%)',
       }}
     >
       {messages.map((message, index) => {
@@ -68,7 +95,7 @@ const MessageList = forwardRef(function MessageList({ messages, selectedContact,
           />
         )
       })}
-      <div ref={bottomRef} style={{ height: 1, flexShrink: 0 }} />
+      <div ref={bottomRef} style={{ height: 8, flexShrink: 0 }} />
     </Box>
   )
 })

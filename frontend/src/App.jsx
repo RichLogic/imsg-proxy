@@ -17,10 +17,44 @@ import MessageInput from './components/MessageInput'
 
 const theme = createTheme({
   palette: {
-    primary: { main: '#6EE87F', contrastText: '#fff' }, // iMessage 风格浅绿
-    background: { default: '#f5f5f5', paper: '#ffffff' },
+    primary: { main: '#34C759', contrastText: '#fff' }, // iOS 风格绿色
+    secondary: { main: '#5856D6', contrastText: '#fff' }, // iOS 风格紫色
+    background: { default: 'transparent', paper: '#ffffff' },
+    grey: {
+      50: '#F5F5F7',
+      100: '#E8E8ED',
+      200: '#D1D1D6',
+      300: '#C7C7CC',
+      400: '#8E8E93',
+      500: '#636366',
+      600: '#48484A',
+      700: '#3A3A3C',
+      800: '#2C2C2E',
+      900: '#1C1C1E',
+    },
+    text: {
+      primary: '#1C1C1E',
+      secondary: '#636366',
+    },
   },
-  shape: { borderRadius: 12 },
+  shape: { borderRadius: 10 },
+  typography: {
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif',
+    h6: { fontWeight: 600, letterSpacing: '-0.01em' },
+    subtitle1: { fontWeight: 600, letterSpacing: '-0.01em' },
+    subtitle2: { fontWeight: 600 },
+    body1: { letterSpacing: '-0.01em' },
+    body2: { letterSpacing: '-0.01em' },
+  },
+  components: {
+    MuiPaper: {
+      styleOverrides: {
+        root: {
+          boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06)',
+        },
+      },
+    },
+  },
 })
 
 function App() {
@@ -41,14 +75,20 @@ function App() {
 
   useEffect(() => {
     fetch('/api/contacts')
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
       .then(data => {
-        setContacts(data.contacts)
-        if (data.contacts.length > 0) {
-          setSelectedContact(data.contacts[0].id)
+        const contactsList = data?.contacts || []
+        setContacts(contactsList)
+        if (contactsList.length > 0 && !selectedContact) {
+          setSelectedContact(contactsList[0].id)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        setContacts([])
+      })
   }, [])
 
   useEffect(() => {
@@ -143,18 +183,32 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
-        <AppBar position="static" color="primary" elevation={1}>
-          <Toolbar sx={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', bgcolor: 'transparent' }}>
+        <AppBar
+          position="static"
+          elevation={0}
+          sx={{
+            bgcolor: 'rgba(255, 255, 255, 0.85)',
+            backdropFilter: 'blur(20px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+            borderBottom: '1px solid rgba(0, 0, 0, 0.06)',
+            color: 'text.primary',
+          }}
+        >
+          <Toolbar sx={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, minHeight: 56 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <IconButton
                 color="inherit"
                 onClick={() => setSidebarOpen(o => !o)}
                 aria-label={sidebarOpen ? '关闭联系人栏' : '打开联系人栏'}
+                sx={{
+                  color: 'primary.main',
+                  '&:hover': { bgcolor: 'rgba(52, 199, 89, 0.1)' },
+                }}
               >
                 {sidebarOpen ? <ChevronRightIcon /> : <MenuIcon />}
               </IconButton>
-              <Typography variant="h6" component="h1" sx={{ fontWeight: 600 }}>
+              <Typography variant="h6" component="h1" sx={{ fontWeight: 700, color: '#1C1C1E' }}>
                 iMessage Proxy
               </Typography>
             </Box>
@@ -162,20 +216,29 @@ function App() {
               label={wsConnected ? '已连接' : '未连接'}
               size="small"
               color={wsConnected ? 'success' : 'default'}
-              sx={{ '& .MuiChip-icon': { ml: 0 } }}
+              sx={{
+                fontWeight: 500,
+                bgcolor: wsConnected ? 'rgba(52, 199, 89, 0.12)' : 'rgba(120, 120, 128, 0.12)',
+                color: wsConnected ? '#34C759' : '#8E8E93',
+                border: 'none',
+                '& .MuiChip-icon': { ml: 0 },
+              }}
             />
           </Toolbar>
         </AppBar>
 
-        <Box sx={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+        <Box sx={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden', gap: { md: 2 }, p: { md: 2 } }}>
           <Box
             sx={{
               width: { xs: '100%', md: 280 },
               flexShrink: 0,
-              borderRight: { md: 1 },
-              borderColor: { md: 'divider' },
+              borderRadius: { md: 2 },
+              bgcolor: { md: 'background.paper' },
+              border: { md: '1px solid rgba(0,0,0,0.06)' },
+              boxShadow: { md: '0 2px 12px rgba(0,0,0,0.04)' },
               display: (isMobile && !selectedContact) || (!isMobile && sidebarOpen) ? 'flex' : 'none',
               flexDirection: 'column',
+              overflow: 'hidden',
             }}
           >
             <ContactSelector
@@ -192,6 +255,11 @@ function App() {
               display: selectedContact ? 'flex' : { xs: 'none', md: 'flex' },
               flexDirection: 'column',
               minWidth: 0,
+              borderRadius: { md: 2 },
+              bgcolor: { md: 'background.paper' },
+              border: { md: '1px solid rgba(0,0,0,0.06)' },
+              boxShadow: { md: '0 2px 12px rgba(0,0,0,0.04)' },
+              overflow: 'hidden',
             }}
           >
             {selectedContact ? (
@@ -199,23 +267,31 @@ function App() {
                 <Paper
                   elevation={0}
                   sx={{
-                    px: 2,
+                    px: { xs: 2, md: 3 },
                     py: 1.5,
-                    borderBottom: 1,
-                    borderColor: 'divider',
+                    borderBottom: '1px solid rgba(0,0,0,0.06)',
                     flexShrink: 0,
+                    bgcolor: 'transparent',
                   }}
                 >
                   {isMobile && (
                     <Typography
                       variant="body2"
-                      sx={{ cursor: 'pointer', mb: 0.5 }}
+                      sx={{
+                        cursor: 'pointer',
+                        mb: 0.5,
+                        color: 'primary.main',
+                        fontWeight: 500,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                      }}
                       onClick={() => setSelectedContact(null)}
                     >
                       ← 返回
                     </Typography>
                   )}
-                  <Typography variant="subtitle1" fontWeight={600}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#1C1C1E', fontSize: '1.1rem' }}>
                     {selectedContactName}
                   </Typography>
                 </Paper>
@@ -232,12 +308,28 @@ function App() {
                 sx={{
                   flex: 1,
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: 'text.secondary',
+                  gap: 1.5,
                 }}
               >
-                <Typography>请选择一个联系人开始聊天</Typography>
+                <Box
+                  sx={{
+                    width: 64,
+                    height: 64,
+                    borderRadius: '50%',
+                    bgcolor: 'rgba(52, 199, 89, 0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 28,
+                  }}
+                >
+                  💬
+                </Box>
+                <Typography sx={{ fontWeight: 500, color: 'grey.500' }}>请选择一个联系人开始聊天</Typography>
               </Box>
             )}
           </Box>

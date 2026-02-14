@@ -48,13 +48,12 @@ function MessageInput({ onSend }) {
   return (
     <Box
       sx={{
-        p: 1.5,
-        borderTop: 1,
-        borderColor: 'divider',
+        p: { xs: 1.5, md: 2 },
+        borderTop: '1px solid rgba(0, 0, 0, 0.06)',
         bgcolor: 'background.paper',
         display: 'flex',
         alignItems: 'flex-end',
-        gap: 1,
+        gap: 1.5,
       }}
     >
       <Box
@@ -62,16 +61,31 @@ function MessageInput({ onSend }) {
           flex: 1,
           minHeight: 44,
           maxHeight: 160,
-          p: 1,
+          px: 2,
+          py: 1,
           borderRadius: 2,
-          border: 1,
-          borderColor: 'divider',
+          border: '1.5px solid',
+          borderColor: 'grey.200',
           bgcolor: 'grey.50',
           cursor: 'text',
           overflow: 'auto',
-          '& .DraftEditor-root': { minHeight: 32 },
-          '& .DraftEditor-editorContainer': { minHeight: 32 },
-          '& .public-DraftEditor-content': { minHeight: 32 },
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            borderColor: 'grey.300',
+            bgcolor: '#fff',
+          },
+          '&:focus-within': {
+            borderColor: 'primary.main',
+            bgcolor: '#fff',
+            boxShadow: '0 0 0 3px rgba(52, 199, 89, 0.1)',
+          },
+          '& .DraftEditor-root': {
+            minHeight: 24,
+            fontSize: '0.9375rem',
+            lineHeight: 1.5,
+          },
+          '& .DraftEditor-editorContainer': { minHeight: 24 },
+          '& .public-DraftEditor-content': { minHeight: 24 },
         }}
         onClick={() => editorRef.current?.focus()}
       >
@@ -85,13 +99,30 @@ function MessageInput({ onSend }) {
         />
       </Box>
       <IconButton
-        color="primary"
         onClick={handleSend}
         disabled={!hasText}
-        sx={{ flexShrink: 0 }}
+        sx={{
+          flexShrink: 0,
+          width: 44,
+          height: 44,
+          bgcolor: hasText ? 'primary.main' : 'transparent',
+          color: hasText ? '#fff' : 'grey.400',
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            bgcolor: hasText ? '#2CB84A' : 'transparent',
+            transform: hasText ? 'scale(1.05)' : 'none',
+          },
+          '&:active': {
+            transform: hasText ? 'scale(0.95)' : 'none',
+          },
+          '&.Mui-disabled': {
+            bgcolor: 'transparent',
+          },
+          boxShadow: hasText ? '0 2px 8px rgba(52, 199, 89, 0.35)' : 'none',
+        }}
         aria-label="发送"
       >
-        <SendIcon />
+        <SendIcon sx={{ fontSize: 20 }} />
       </IconButton>
     </Box>
   )
