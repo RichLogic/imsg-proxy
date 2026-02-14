@@ -1,9 +1,8 @@
-import React, { useState, useRef, useCallback } from 'react'
+import React, { useState, useRef, useCallback, useEffect } from 'react'
 import {
   Editor,
   EditorState,
   ContentState,
-  Modifier,
   getDefaultKeyBinding,
   KeyBindingUtil,
 } from 'draft-js'
@@ -15,6 +14,7 @@ import 'draft-js/dist/Draft.css'
 function MessageInput({ onSend }) {
   const [editorState, setEditorState] = useState(() => EditorState.createEmpty())
   const editorRef = useRef(null)
+  const isComposingRef = useRef(false)
 
   const getPlainText = useCallback(() => {
     return editorState.getCurrentContent().getPlainText('')
@@ -37,10 +37,50 @@ function MessageInput({ onSend }) {
   }, [handleSend])
 
   const mapKeyToEditorCommand = useCallback((e) => {
-    if (KeyBindingUtil.hasCommandModifier(e) && e.key === 'Enter') {
-      return 'submit' // Ctrl+Enter / Cmd+Enter
+    // 如果正在使用输入法（中文输入），不拦截任何按键
+    if (isComposingRef.current) {
+      return getDefaultKeyBinding(e)
     }
+
+    // Shift+Enter 换行（不处理，交给默认行为）
+    if (e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      return getDefaultKeyBinding(e)
+    }
+
+    // Enter 发送消息（不带修饰键）
+    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      return 'submit'
+    }
+
+    // Ctrl+Enter / Cmd+Enter 也发送消息
+    if (KeyBindingUtil.hasCommandModifier(e) && e.key === 'Enter') {
+      return 'submit'
+    }
+
     return getDefaultKeyBinding(e)
+  }, [])
+
+  // 监听输入法组合事件
+  useEffect(() => {
+    const editorElement = editorRef.current?.editor
+    if (!editorElement) return
+
+    const handleCompositionStart = () => {
+      isComposingRef.current = true
+    }
+
+    const handleCompositionEnd = () => {
+      isComposingRef.current = false
+    }
+
+    // 使用 capture 阶段确保在 Draft.js 处理之前捕获事件
+    editorElement.addEventListener('compositionstart', handleCompositionStart, true)
+    editorElement.addEventListener('compositionend', handleCompositionEnd, true)
+
+    return () => {
+      editorElement.removeEventListener('compositionstart', handleCompositionStart, true)
+      editorElement.removeEventListener('compositionend', handleCompositionEnd, true)
+    }
   }, [])
 
   const hasText = getPlainText().trim().length > 0
@@ -95,7 +135,7 @@ function MessageInput({ onSend }) {
           onChange={setEditorState}
           handleKeyCommand={handleKeyCommand}
           keyBindingFn={mapKeyToEditorCommand}
-          placeholder="输入消息... (支持 Markdown，Enter 换行，Ctrl+Enter 发送)"
+          placeholder="输入消息... (Enter 发送，Shift+Enter 换行)"
         />
       </Box>
       <IconButton
